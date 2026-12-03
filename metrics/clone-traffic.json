@@ -1,11 +1,11 @@
 {
   "repo": "paarths-collab/hstack",
   "note": "Daily GitHub clone traffic, persisted past GitHub's 14-day window. Populated by .github/workflows/clone-traffic.yml. 'unique_cloners_approx' sums per-day unique cloners — the headline 'how many people ran the install command' proxy.",
-  "updated": "2026-12-02T02:29:47.893Z",
+  "updated": "2026-12-03T07:20:50.776Z",
   "totals": {
-    "days": 196,
-    "clones": 4633,
-    "unique_cloners_approx": 1891
+    "days": 197,
+    "clones": 4656,
+    "unique_cloners_approx": 1904
   },
   "days": {
     "2026-05-19": {
@@ -791,6 +791,10 @@
     "2026-11-30": {
       "count": 11,
       "uniques": 7
+    },
+    "2026-12-01": {
+      "count": 23,
+      "uniques": 13
     }
   }
 }
