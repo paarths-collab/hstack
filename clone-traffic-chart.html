@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>hstack clone traffic</title>
+<style>
+.viz-root{color-scheme:light;--surface-1:#fff;--text-primary:#191919;--text-secondary:#666;--grid:#e6e6e6;--axis:#bdbdbd;--series-1:#257de0;--neutral:#a3a3a3;
+ font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--surface-1);color:var(--text-primary);margin:0;padding:28px 32px;max-width:1040px}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--surface-1:#191919;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#2e2e2e;--axis:#4a4a4a;--series-1:#338ced;--neutral:#6b6b6b}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--surface-1:#191919;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#2e2e2e;--axis:#4a4a4a;--series-1:#338ced;--neutral:#6b6b6b}
+body{margin:0;background:var(--surface-1)}
+h1{font-size:20px;margin:0 0 4px} .sub{color:var(--text-secondary);margin:0 0 20px}
+.tiles{display:flex;gap:28px;margin:0 0 24px;flex-wrap:wrap}
+.tile .v{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums}.tile .l{color:var(--text-secondary);font-size:13px}
+h2{font-size:15px;margin:22px 0 2px}.cap{color:var(--text-secondary);font-size:13px;margin:0 0 6px}
+.legend{display:flex;gap:18px;font-size:13px;color:var(--text-secondary);margin:4px 0}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+svg{display:block;overflow:visible} svg text{fill:var(--text-secondary);font-size:11px;font-variant-numeric:tabular-nums}
+svg .ann{fill:var(--text-primary);font-size:11.5px}
+.tip{position:fixed;pointer-events:none;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--axis);border-radius:6px;padding:7px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:none;white-space:nowrap}
+.tip b{font-variant-numeric:tabular-nums}
+.note{color:var(--text-secondary);font-size:12.5px;margin-top:22px;max-width:820px}
+details{margin-top:14px;font-size:13px} table{border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
+td,th{padding:3px 12px 3px 0;text-align:right;border-bottom:1px solid var(--grid)} th:first-child,td:first-child{text-align:left}
+</style></head>
+<body><div class="viz-root">
+<h1>hstack clone traffic</h1>
+<p class="sub">Weekly totals from GitHub's traffic API, Jun 1 – Dec 11, 2026. The last week is partial.</p>
+<div class="tiles" id="tiles"></div>
+
+<h2>Clones per week</h2>
+<p class="cap">The gray slice is an estimate of clones made by this repo's own GitHub Actions (each job's checkout). Everything else came from outside.</p>
+<div class="legend"><span><span class="sw" style="background:var(--series-1)"></span>Outside the repo's CI</span><span><span class="sw" style="background:var(--neutral)"></span>Repo's own CI (est.)</span></div>
+<svg id="c1"></svg>
+
+<h2>Unique cloners per week</h2>
+<p class="cap">Sum of GitHub's daily unique counts, so someone cloning on 3 days counts 3 times.</p>
+<svg id="c2"></svg>
+
+<p class="note">GitHub doesn't say who cloned or with what tool, so humans, AI agents, bots, mirrors and other people's CI all land in the same blue bars. A clone also isn't proof of an install: the one-line installer clones, but so does anyone just browsing the code locally.</p>
+<details><summary>Table view</summary><table id="tbl"></table></details>
+<div class="tip" id="tip"></div>
+</div>
+<script>
+const DAYS=[["2026-06-01", 115, 57, 0], ["2026-06-02", 242, 64, 17], ["2026-06-03", 248, 87, 23], ["2026-06-04", 24, 12, 1], ["2026-06-05", 6, 6, 1], ["2026-06-06", 21, 11, 1], ["2026-06-07", 36, 16, 2], ["2026-06-08", 20, 9, 1], ["2026-06-09", 19, 9, 1], ["2026-06-10", 23, 11, 1], ["2026-06-11", 16, 8, 1], ["2026-06-12", 16, 8, 1], ["2026-06-13", 25, 9, 1], ["2026-06-14", 22, 8, 1], ["2026-06-15", 16, 7, 1], ["2026-06-16", 63, 20, 1], ["2026-06-17", 12, 6, 1], ["2026-06-18", 12, 7, 1], ["2026-06-19", 7, 6, 1], ["2026-06-20", 10, 6, 1], ["2026-06-21", 10, 7, 1], ["2026-06-22", 2, 2, 1], ["2026-06-23", 13, 9, 1], ["2026-06-24", 19, 12, 1], ["2026-06-25", 12, 8, 1], ["2026-06-26", 8, 5, 1], ["2026-06-27", 11, 7, 1], ["2026-06-28", 10, 7, 1], ["2026-06-29", 11, 8, 1], ["2026-06-30", 959, 212, 188], ["2026-07-01", 195, 59, 52], ["2026-07-02", 82, 26, 35], ["2026-07-03", 12, 4, 1], ["2026-07-04", 29, 12, 1], ["2026-07-05", 14, 10, 1], ["2026-07-06", 16, 10, 1], ["2026-07-07", 15, 10, 1], ["2026-07-08", 5, 5, 1], ["2026-07-09", 11, 3, 1], ["2026-07-10", 5, 3, 1], ["2026-07-11", 7, 4, 1], ["2026-07-12", 7, 5, 1], ["2026-07-13", 9, 5, 1], ["2026-07-14", 18, 7, 1], ["2026-07-15", 9, 5, 1], ["2026-07-16", 3, 3, 1], ["2026-07-17", 3, 3, 1], ["2026-07-18", 11, 6, 1], ["2026-07-19", 1, 1, 1], ["2026-07-20", 4, 3, 1], ["2026-07-21", 6, 4, 1], ["2026-07-22", 35, 3, 1], ["2026-07-23", 1, 1, 1], ["2026-07-24", 4, 4, 1], ["2026-07-25", 3, 2, 1], ["2026-07-26", 3, 2, 1], ["2026-07-27", 2, 2, 1], ["2026-07-28", 35, 5, 28], ["2026-07-29", 5, 4, 1], ["2026-07-30", 2, 2, 1], ["2026-07-31", 5, 3, 1], ["2026-08-01", 2, 2, 1], ["2026-08-02", 25, 5, 20], ["2026-08-03", 5, 5, 1], ["2026-08-04", 37, 19, 7], ["2026-08-05", 16, 8, 1], ["2026-08-06", 6, 6, 1], ["2026-08-07", 10, 2, 1], ["2026-08-08", 4, 4, 1], ["2026-08-09", 14, 10, 1], ["2026-08-10", 7, 7, 1], ["2026-08-11", 14, 9, 1], ["2026-08-12", 12, 5, 1], ["2026-08-13", 10, 6, 1], ["2026-08-14", 5, 5, 1], ["2026-08-15", 11, 6, 1], ["2026-08-16", 4, 3, 1], ["2026-08-17", 7, 4, 1], ["2026-08-18", 22, 15, 1], ["2026-08-19", 2, 2, 1], ["2026-08-20", 17, 7, 1], ["2026-08-21", 14, 5, 1], ["2026-08-22", 14, 5, 1], ["2026-08-23", 14, 8, 1], ["2026-08-24", 2, 2, 1], ["2026-08-25", 2, 2, 1], ["2026-08-26", 10, 4, 1], ["2026-08-27", 5, 5, 1], ["2026-08-28", 6, 4, 1], ["2026-08-29", 1, 1, 1], ["2026-08-30", 66, 11, 1], ["2026-08-31", 2, 2, 1], ["2026-09-01", 8, 5, 1], ["2026-09-02", 3, 3, 1], ["2026-09-03", 12, 7, 1], ["2026-09-04", 5, 5, 1], ["2026-09-05", 14, 10, 1], ["2026-09-06", 25, 14, 1], ["2026-09-07", 3, 3, 1], ["2026-09-08", 5, 5, 1], ["2026-09-09", 6, 5, 1], ["2026-09-10", 5, 4, 1], ["2026-09-11", 3, 2, 1], ["2026-09-12", 17, 13, 1], ["2026-09-13", 14, 11, 1], ["2026-09-14", 4, 4, 1], ["2026-09-15", 4, 4, 1], ["2026-09-16", 4, 4, 1], ["2026-09-17", 3, 3, 1], ["2026-09-18", 18, 15, 1], ["2026-09-19", 21, 16, 1], ["2026-09-20", 17, 10, 1], ["2026-09-21", 14, 10, 1], ["2026-09-22", 7, 6, 1], ["2026-09-23", 20, 15, 1], ["2026-09-24", 17, 12, 1], ["2026-09-25", 2, 2, 1], ["2026-09-26", 4, 4, 1], ["2026-09-27", 21, 15, 1], ["2026-09-28", 9, 5, 3], ["2026-09-29", 133, 16, 1], ["2026-09-30", 2, 2, 1], ["2026-10-01", 4, 4, 1], ["2026-10-02", 2, 2, 1], ["2026-10-03", 9, 6, 1], ["2026-10-04", 20, 14, 1], ["2026-10-05", 6, 5, 1], ["2026-10-06", 9, 6, 1], ["2026-10-07", 43, 30, 1], ["2026-10-08", 86, 11, 1], ["2026-10-09", 6, 6, 1], ["2026-10-10", 8, 7, 1], ["2026-10-11", 6, 6, 1], ["2026-10-12", 16, 13, 1], ["2026-10-13", 16, 12, 1], ["2026-10-14", 7, 6, 1], ["2026-10-15", 8, 7, 1], ["2026-10-16", 10, 10, 1], ["2026-10-17", 25, 20, 1], ["2026-10-18", 19, 13, 1], ["2026-10-19", 9, 9, 1], ["2026-10-20", 21, 12, 1], ["2026-10-21", 14, 12, 1], ["2026-10-22", 16, 9, 1], ["2026-10-23", 22, 5, 19], ["2026-10-24", 32, 4, 34], ["2026-10-25", 13, 8, 1], ["2026-10-26", 165, 24, 65], ["2026-10-27", 23, 15, 1], ["2026-10-28", 10, 5, 1], ["2026-10-29", 18, 9, 1], ["2026-10-30", 16, 10, 1], ["2026-10-31", 18, 7, 1], ["2026-11-01", 19, 11, 1], ["2026-11-02", 8, 4, 1], ["2026-11-03", 14, 10, 1], ["2026-11-04", 9, 5, 1], ["2026-11-05", 10, 6, 1], ["2026-11-06", 15, 9, 1], ["2026-11-07", 10, 6, 1], ["2026-11-08", 20, 11, 1], ["2026-11-09", 23, 14, 1], ["2026-11-10", 7, 3, 1], ["2026-11-11", 18, 10, 1], ["2026-11-12", 6, 4, 1], ["2026-11-13", 19, 12, 1], ["2026-11-14", 10, 8, 1], ["2026-11-15", 23, 13, 1], ["2026-11-16", 11, 8, 1], ["2026-11-17", 59, 24, 14], ["2026-11-18", 51, 19, 16], ["2026-11-19", 15, 10, 1], ["2026-11-20", 76, 25, 18], ["2026-11-21", 15, 7, 1], ["2026-11-22", 19, 9, 1], ["2026-11-23", 33, 17, 1], ["2026-11-24", 12, 6, 1], ["2026-11-25", 31, 19, 1], ["2026-11-26", 17, 10, 1], ["2026-11-27", 11, 8, 1], ["2026-11-28", 17, 10, 1], ["2026-11-29", 16, 10, 1], ["2026-11-30", 11, 7, 1], ["2026-12-01", 23, 13, 0], ["2026-12-02", 6, 4, 1], ["2026-12-03", 22, 12, 1], ["2026-12-04", 10, 7, 1], ["2026-12-05", 20, 12, 1], ["2026-12-06", 480, 10, 1], ["2026-12-07", 19, 7, 1], ["2026-12-08", 20, 12, 1], ["2026-12-09", 9, 6, 1], ["2026-12-10", 43, 19, 1], ["2026-12-11", 103, 20, 1]];
+const fmt=n=>n.toLocaleString('en-US');
+const mon=s=>new Date(s+'T00:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+// weekly (Mon start)
+const wk=[];const idx={};
+for(const [d,c,u,ci] of DAYS){const t=new Date(d+'T00:00:00Z');const dow=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-dow);const k=t.toISOString().slice(0,10);
+ if(!(k in idx)){idx[k]=wk.length;wk.push({w:k,c:0,u:0,ci:0,days:[]})}const e=wk[idx[k]];e.c+=c;e.u+=u;e.ci+=Math.min(ci,c);e.days.push([d,c,u])}
+const T={c:0,u:0,ci:0};wk.forEach(e=>{T.c+=e.c;T.u+=e.u;T.ci+=e.ci});
+const last14=DAYS.slice(-14);
+document.getElementById('tiles').innerHTML=[
+ [fmt(T.c),'total clones'],[fmt(T.c-T.ci),'from outside the repo\'s CI (est.)'],[Math.round(100*T.ci/T.c)+'%','made by the repo\'s own CI (est.)'],[fmt(last14.reduce((a,r)=>a+r[1],0)),'clones, last 14 days']
+].map(([v,l])=>`<div class="tile"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+const tip=document.getElementById('tip');
+function showTip(ev,html){tip.innerHTML=html;tip.style.display='block';const x=ev.clientX+14,y=ev.clientY+14;tip.style.left=Math.min(x,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=y+'px'}
+function hideTip(){tip.style.display='none'}
+function nice(m){const p=Math.pow(10,Math.floor(Math.log10(m/4)));for(const s of[1,2,2.5,5,10])if(s*p>=m/4)return s*p}
+function chart(id,stack,max,tipf,anns){
+ const svg=document.getElementById(id),W=Math.min(976,innerWidth-64),H=230,m={l:44,r:8,t:16,b:24},iw=W-m.l-m.r,ih=H-m.t-m.b;
+ svg.setAttribute('width',W);svg.setAttribute('height',H);svg.setAttribute('role','img');
+ const step=nice(max),top=Math.ceil(max/step)*step,y=v=>m.t+ih-v/top*ih,bw=iw/wk.length,gap=2;let s='';
+ for(let v=0;v<=top;v+=step)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(${v?'--grid':'--axis'})"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`;
+ wk.forEach((e,i)=>{const x=m.l+i*bw+gap/2,w=bw-gap;let base=0;
+  stack.forEach(([f,col],j)=>{const v=f(e);if(v<=0)return;const y0=y(base),y1=y(base+v);const h=y0-y1-(base>0?2:0);const isTop=j===stack.length-1||stack.slice(j+1).every(([g])=>g(e)<=0);
+   const r=isTop?Math.min(4,w/2,h):0;
+   s+= r?`<path d="M${x},${y0-(base>0?2:0)}V${y1+r}Q${x},${y1} ${x+r},${y1}H${x+w-r}Q${x+w},${y1} ${x+w},${y1+r}V${y0-(base>0?2:0)}Z" fill="${col}"/>`:`<rect x="${x}" y="${y1}" width="${w}" height="${Math.max(0,h)}" fill="${col}"/>`;base+=v});
+  if(i%4===0)s+=`<text x="${x+w/2}" y="${H-6}" text-anchor="middle">${mon(e.w)}</text>`;
+  s+=`<rect x="${m.l+i*bw}" y="${m.t}" width="${bw}" height="${ih}" fill="transparent" data-i="${i}"/>`});
+ (anns||[]).forEach(([wkKey,text,dx])=>{const i=idx[wkKey];if(i==null)return;const e=wk[i],xc=m.l+i*bw+bw/2,yt=y(stack.reduce((a,[f])=>a+f(e),0));
+  s+=`<line x1="${xc}" x2="${xc+dx}" y1="${yt-3}" y2="${yt-3}" stroke="var(--axis)"/><text class="ann" x="${xc+dx+(dx<0?-4:4)}" y="${yt+1}" text-anchor="${dx<0?'end':'start'}">${text}</text>`});
+ svg.innerHTML=s;
+ svg.querySelectorAll('[data-i]').forEach(r=>{r.addEventListener('mousemove',ev=>showTip(ev,tipf(wk[+r.dataset.i])));r.addEventListener('mouseleave',hideTip)});
+}
+const maxC=Math.max(...wk.map(e=>e.c)),maxU=Math.max(...wk.map(e=>e.u));
+const peak=e=>e.days.reduce((a,d)=>d[1]>a[1]?d:a);
+chart('c1',[[e=>e.c-e.ci,'var(--series-1)'],[e=>e.ci,'var(--neutral)']],maxC,
+ e=>{const p=peak(e);return `Week of ${mon(e.w)}<br>Clones: <b>${fmt(e.c)}</b><br>Outside CI (est.): <b>${fmt(e.c-e.ci)}</b><br>Repo's CI (est.): <b>${fmt(e.ci)}</b><br>Busiest day: ${mon(p[0])}, ${fmt(p[1])} clones / ${p[2]} unique`},
+ [['2026-06-29','Jun 30: 959 clones, 212 unique',22],['2026-11-30','Dec 6: 480 clones from 10 unique cloners',-22]]);
+chart('c2',[[e=>e.u,'var(--series-1)']],maxU,e=>`Week of ${mon(e.w)}<br>Unique cloners (daily sum): <b>${fmt(e.u)}</b>`);
+document.getElementById('tbl').innerHTML='<tr><th>Week of</th><th>Clones</th><th>Repo CI (est.)</th><th>Outside CI</th><th>Unique (daily sum)</th></tr>'+wk.map(e=>`<tr><td>${e.w}</td><td>${fmt(e.c)}</td><td>${fmt(e.ci)}</td><td>${fmt(e.c-e.ci)}</td><td>${fmt(e.u)}</td></tr>`).join('');
+</script></body></html>
