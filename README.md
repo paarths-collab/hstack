@@ -13,6 +13,12 @@
 
 </div>
 
+## Downloads
+
+[![hstack: 5,692 downloads over 227 days, May 19 to Dec 31, 2026](assets/hstack-downloads.webp)](metrics/README.md)
+
+<sub>5,692 GitHub clones from May 19 to Dec 31, 2026, including automated activity such as CI runs. Counts come from GitHub's traffic API and are recorded daily by the clone-traffic workflow; see [metrics](metrics/README.md).</sub>
+
 ## The original project and the new website
 
 The original HSTACK project is the skill catalogue, installers and local planning
